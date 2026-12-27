@@ -4,8 +4,8 @@ import { Analytics } from '@vercel/analytics/react';
 import '@fontsource/manrope/latin-400.css';
 import '@fontsource/manrope/latin-500.css';
 import '@fontsource/manrope/latin-600.css';
-import '@fontsource/cormorant-garamond/latin-400.css';
-import '@fontsource/cormorant-garamond/latin-400-italic.css';
+import '@fontsource/marcellus/latin-400.css';
+import 'lenis/dist/lenis.css';
 import App from './App';
 import './styles.css';
 

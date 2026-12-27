@@ -1,184 +1,208 @@
-import { Fragment, useEffect, useRef, useState, type RefObject } from 'react';
-import { animate, AnimatePresence, motion, MotionConfig, useInView, useMotionValue, useScroll, useSpring, useTransform } from 'motion/react';
-import { company } from './content';
-import Corridors from './components/Corridors';
-import Services from './components/Services';
-import People from './components/People';
-import Contact from './components/Contact';
+import { useEffect, useRef, useState } from 'react';
+import Lenis from 'lenis';
+import { motion, MotionConfig, useScroll, useTransform, type MotionValue } from 'motion/react';
+import { company, outlook, regions, services } from './content';
 import ContactSheet from './components/ContactSheet';
+import Guilloche from './components/Guilloche';
+import Mark from './components/Mark';
+import Voyage from './components/Voyage';
 
 const navigation = [
   { id: 'expertise', label: 'Expertise' },
-  { id: 'perspective', label: 'Perspective' },
+  { id: 'outlook', label: 'Outlook' },
   { id: 'about', label: 'Our people' },
 ];
-const ease = [0.22, 1, 0.36, 1] as const;
+const ease = [0.16, 1, 0.3, 1] as const;
+// Word joiners keep “cross-border” on one line at display sizes.
+const unbroken = (text: string) => text.replace('-', '\u2060-\u2060');
+const mailto = (subject: string) => `mailto:${company.email}?subject=${encodeURIComponent(subject)}`;
 
 function Brand() {
-  return <a className="brand" href="#home" aria-label="Pravardha Advisors home"><span className="brand-symbol"><img src="/images/pravardha-logo.jpeg" alt="" width="1232" height="864" /></span><span className="brand-name">PRAVARDHA<small>ADVISORS</small></span></a>;
+  return <a className="brand" href="#home" aria-label="Pravardha Advisors home"><Mark /><span className="brand-name">Pravardha<small>Advisors</small></span></a>;
 }
 
 function Header({ reducedMotion, contactOpen, onContact }: { reducedMotion: boolean; contactOpen: boolean; onContact: (trigger: HTMLElement) => void }) {
   const [open, setOpen] = useState(false);
-  const [active, setActive] = useState('home');
-  const [hidden, setHidden] = useState(false);
-  const toggle = useRef<HTMLButtonElement>(null);
-  const header = useRef<HTMLElement>(null);
-  useEffect(() => {
-    const sections = document.querySelectorAll<HTMLElement>('main > section[id]');
-    const observer = new IntersectionObserver((entries) => entries.forEach((entry) => {
-      if (entry.isIntersecting) setActive(entry.target.id);
-    }), { rootMargin: '-20% 0px -55% 0px' });
-    sections.forEach((section) => observer.observe(section));
-    return () => observer.disconnect();
-  }, []);
+  const [state, setState] = useState({ hidden: false, top: true, tone: 'light', active: 'home' });
+  const toggle = useRef<HTMLButtonElement>(null), header = useRef<HTMLElement>(null);
+
   useEffect(() => {
     if (!open) return;
-    const close = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') { setOpen(false); toggle.current?.focus(); }
-    };
+    const close = (event: KeyboardEvent) => { if (event.key === 'Escape') { setOpen(false); toggle.current?.focus(); } };
     const outside = (event: PointerEvent) => { if (!header.current?.contains(event.target as Node)) setOpen(false); };
     window.addEventListener('keydown', close);
     window.addEventListener('pointerdown', outside);
     return () => { window.removeEventListener('keydown', close); window.removeEventListener('pointerdown', outside); };
   }, [open]);
+
+  // Reading down clears the header away; the first move back up returns it.
   useEffect(() => {
-    const compact = window.matchMedia('(max-width: 780px)');
-    let previous = window.scrollY;
-    let travel = 0;
-    const reset = () => { previous = window.scrollY; travel = 0; setHidden(false); };
+    let previous = window.scrollY, travel = 0, hidden = false;
     const scroll = () => {
-      const current = Math.max(0, Math.min(window.scrollY, document.documentElement.scrollHeight - window.innerHeight));
-      const delta = current - previous;
-      previous = current;
-      if (!compact.matches || reducedMotion || open || contactOpen || current < 120 || header.current?.querySelector(':focus-visible')) {
-        travel = 0;
-        setHidden(false);
-        return;
-      }
+      const y = window.scrollY, delta = y - previous;
+      previous = y;
       travel = Math.sign(delta) === Math.sign(travel) ? travel + delta : delta;
-      if (travel > 28 || travel < -12) { setHidden(travel > 0); travel = 0; }
+      if (travel > 40) hidden = true; else if (travel < -16) hidden = false;
+      if (y < 80 || open || contactOpen || reducedMotion || header.current?.querySelector(':focus-visible')) hidden = false;
+      let tone = 'light', active = 'home';
+      document.querySelectorAll<HTMLElement>('[data-tone]').forEach(section => {
+        const box = section.getBoundingClientRect();
+        if (box.top <= 48 && box.bottom > 48) tone = section.dataset.tone!;
+        if (section.id && box.top <= innerHeight * .45 && box.bottom > innerHeight * .45) active = section.id;
+      });
+      setState(old => old.hidden === hidden && old.top === y < 80 && old.tone === tone && old.active === active ? old : { hidden, top: y < 80, tone, active });
     };
-    reset();
+    scroll();
     window.addEventListener('scroll', scroll, { passive: true });
-    compact.addEventListener('change', reset);
-    return () => { window.removeEventListener('scroll', scroll); compact.removeEventListener('change', reset); };
+    window.addEventListener('resize', scroll);
+    return () => { window.removeEventListener('scroll', scroll); window.removeEventListener('resize', scroll); };
   }, [open, contactOpen, reducedMotion]);
-  return <header ref={header} className="site-header glass" data-tone={active === 'perspective' || active === 'contact' ? 'dark' : 'light'} data-expanded={open} data-hidden={hidden && !open && !contactOpen && !reducedMotion} onFocusCapture={() => setHidden(false)}>
+
+  return <header ref={header} className="site-header" data-tone={state.tone} data-top={state.top} data-open={open} data-hidden={state.hidden} onFocusCapture={() => setState(old => ({ ...old, hidden: false }))}>
     <Brand />
     <nav className="desktop-nav" aria-label="Main navigation">
-      {navigation.map((item) => <a key={item.id} href={`#${item.id}`} aria-current={active === item.id ? 'location' : undefined}>{active === item.id && <motion.span className="nav-indicator" layoutId="navigation-pill" transition={{ type: 'spring', stiffness: 320, damping: 30 }} />}<span>{item.label}</span></a>)}
+      {navigation.map(item => <a key={item.id} href={`#${item.id}`} aria-current={state.active === item.id ? 'location' : undefined}>{item.label}</a>)}
     </nav>
     <button type="button" className="header-contact" aria-haspopup="dialog" aria-controls="contact-sheet" onClick={event => onContact(event.currentTarget)}>Let’s talk</button>
-    <button className="menu-toggle" ref={toggle} aria-expanded={open} aria-controls="mobile-navigation" onClick={() => setOpen(!open)}><span className="menu-label">{open ? 'Close' : 'Menu'}</span><svg className="menu-lines" viewBox="0 0 20 20" fill="none" aria-hidden="true"><motion.path initial={false} animate={{ d: open ? 'M5 5L15 15M5 15L15 5' : 'M3 7L17 7M3 13L17 13' }} transition={{ duration: reducedMotion ? 0 : .22 }} stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" /></svg></button>
-    <AnimatePresence>{open && <motion.nav id="mobile-navigation" className="mobile-nav" aria-label="Mobile navigation" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} transition={{ duration: reducedMotion ? 0 : .35, ease }}>{navigation.map((item) => <a key={item.id} href={`#${item.id}`} onClick={() => setOpen(false)}>{item.label}</a>)}<button type="button" aria-haspopup="dialog" aria-controls="contact-sheet" onClick={() => { setOpen(false); onContact(toggle.current!); }}>Let’s talk</button></motion.nav>}</AnimatePresence>
+    <button type="button" className="menu-toggle" ref={toggle} aria-expanded={open} aria-controls="mobile-navigation" onClick={() => setOpen(!open)}>{open ? 'Close' : 'Menu'}</button>
+    <nav id="mobile-navigation" className="mobile-nav" aria-label="Mobile navigation" hidden={!open}>
+      {navigation.map(item => <a key={item.id} href={`#${item.id}`} onClick={() => setOpen(false)}>{item.label}</a>)}
+      <button type="button" aria-haspopup="dialog" aria-controls="contact-sheet" onClick={() => { setOpen(false); onContact(toggle.current!); }}>Let’s talk</button>
+    </nav>
   </header>;
 }
 
-function useAmbientPhase(ref: RefObject<HTMLElement | null>, reducedMotion: boolean) {
-  const inView = useInView(ref, { amount: .1 });
-  const phase = useMotionValue(0);
-  useEffect(() => {
-    if (!inView || reducedMotion) return;
-    const animation = animate(phase, phase.get() + Math.PI * 2, { duration: 14, ease: 'linear', repeat: Infinity });
-    const visibility = () => { if (document.hidden) animation.pause(); else animation.play(); };
-    visibility();
-    document.addEventListener('visibilitychange', visibility);
-    return () => { animation.stop(); document.removeEventListener('visibilitychange', visibility); };
-  }, [inView, reducedMotion, phase]);
-  return phase;
-}
-
 function Hero({ reducedMotion }: { reducedMotion: boolean }) {
-  const ref = useRef<HTMLElement>(null);
-  const phase = useAmbientPhase(ref, reducedMotion);
-  const driftX = useTransform(phase, value => `${Math.sin(value) * 1.2}%`);
-  const driftY = useTransform(phase, value => `${Math.cos(value) * .7}%`);
-  const driftScale = useTransform(phase, value => 1.055 + Math.sin(value) * .01);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end start'] });
-  const y = useTransform(scrollYProgress, [0, 1], ['0%', '28%']);
-  const scale = useTransform(scrollYProgress, [0, 1], [1, 1.18]);
-  const textY = useTransform(scrollYProgress, [0, .8], [0, -110]);
-  const opacity = useTransform(scrollYProgress, [0, .7], [1, .15]);
-  const progress = useSpring(scrollYProgress, { stiffness: 100, damping: 25 });
-  return <section ref={ref} className="hero" id="home" aria-labelledby="hero-title">
-    <motion.div className="hero-art" data-testid="hero-art" style={reducedMotion ? undefined : { y, scale }}><motion.img style={reducedMotion ? undefined : { x: driftX, y: driftY, scale: driftScale }} src="/images/architecture.jpg" alt="Sculptural emerald glass and champagne metal arches on a stone foundation" width="1536" height="1024" fetchPriority="high" /></motion.div>
-    <motion.div className="hero-content" style={reducedMotion ? undefined : { y: textY, opacity }}>
-      <h1 id="hero-title">{company.hero.title.map((line, index) => <span className="hero-line" key={line}><motion.span initial={reducedMotion ? false : { y: '110%', rotate: 4 }} animate={{ y: 0, rotate: 0 }} transition={{ duration: 1.1, delay: .13 + index * .12, ease }}>{index === 1 ? <em>{line}</em> : line}</motion.span></span>)}</h1>
-      <motion.div initial={reducedMotion ? false : { opacity: 0, y: 25 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .9, delay: .45, ease }}><p className="hero-description">{company.hero.description}</p><a className="button button-dark" href="#expertise">Discover our expertise</a></motion.div>
-    </motion.div>
-    <motion.a className="hero-glass-note glass" href="#perspective" initial={reducedMotion ? false : { opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1, delay: .7, ease }}><span className="note-orbit" aria-hidden="true"><i /><i /><i /></span><span>Rooted in the Gulf.<strong>Connected to opportunity.</strong></span></motion.a>
-    <motion.div className="hero-progress" style={{ scaleX: reducedMotion ? 0 : progress }} />
-  </section>;
-}
-
-function Perspective({ reducedMotion }: { reducedMotion: boolean }) {
-  const ref = useRef<HTMLElement>(null);
-  const phase = useAmbientPhase(ref, reducedMotion);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ['start .85', 'end .3'] });
-  const contours = (opening: number, time = 0) => Array.from({ length: 34 }, (_, index) => {
-    const i = index * 41 / 33;
-    const wave = Math.sin(time + index * .075);
-    const sway = Math.cos(time + index * .06);
-    return `M38 ${220 + i * 1.15 + wave * 5}C128 ${268 - i * (5.4 + opening * .9) + wave * 18} 212 ${20 + i * 4 - opening * 65 + sway * 24} 291 ${98 + i * 4.3 + wave * 18}S435 ${279 - i * 4.3 - opening * 24 - sway * 18} 486 ${143 + i * 3.3 + wave * 7}`;
-  }).join(' ');
-  const field = useTransform(() => contours(scrollYProgress.get(), phase.get()));
-  const words = ['Ambition', 'opens', 'doors.'];
-  return <section className="manifesto" id="introduction" ref={ref} aria-labelledby="intro-title">
-    <div className="manifesto-layout">
-      <div className="manifesto-copy">
-        <p className="eyebrow manifesto-kicker">BEYOND BORDERS</p>
-        <h2 id="intro-title">{words.map((word, i) => <Fragment key={word}><motion.span initial={reducedMotion ? false : { y: 14 }} whileInView={{ y: 0 }} viewport={{ once: true, amount: .5 }} transition={{ duration: .45, delay: i * .06, ease }}>{word}</motion.span>{' '}</Fragment>)}<em>The right structure<br />keeps them open.</em></h2>
-        <p className="manifesto-description">{company.introduction.text}</p>
-      </div>
-      <div className="perspective-art" aria-hidden="true">
-        <svg className="perspective-flow" viewBox="0 55 520 285" fill="none">
-          <defs>
-            <linearGradient id="perspective-ink" x1="38" y1="230" x2="486" y2="150" gradientUnits="userSpaceOnUse"><stop stopColor="#315c49" stopOpacity="0" /><stop offset=".16" stopColor="#315c49" stopOpacity=".8" /><stop offset=".25" stopColor="#315c49" /><stop offset=".65" stopColor="#718966" /><stop offset=".85" stopColor="#a88c51" stopOpacity=".8" /><stop offset="1" stopColor="#a88c51" stopOpacity="0" /></linearGradient>
-            <radialGradient id="perspective-light"><stop stopColor="#e7ddbb" stopOpacity=".6" /><stop offset="1" stopColor="#f5f3ed" stopOpacity="0" /></radialGradient>
-          </defs>
-          <ellipse cx="280" cy="200" rx="220" ry="145" fill="url(#perspective-light)" />
-          <motion.path className="perspective-contours" d={reducedMotion ? contours(.5) : field} stroke="url(#perspective-ink)" strokeWidth="1" strokeLinecap="round" />
-        </svg>
-      </div>
+  return <section className="hero" id="home" data-shots="hero" data-tone="light" aria-labelledby="hero-title">
+    <div className="hero-copy">
+      <h1 id="hero-title">{company.hero.title.map((line, index) => <span className="hero-line" key={line}><motion.span initial={reducedMotion ? false : { y: '105%' }} animate={{ y: 0 }} transition={{ duration: 1.3, delay: .25 + index * .12, ease }}>{line}{' '}</motion.span></span>)}</h1>
+      <motion.div className="hero-lead" initial={reducedMotion ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 1.1, delay: .8 }}>
+        <p>{company.hero.description}</p>
+        <a className="button" href="#expertise">Discover our expertise</a>
+      </motion.div>
     </div>
   </section>;
 }
 
+function Word({ word, range, progress }: { word: string; range: [number, number]; progress: MotionValue<number> }) {
+  const opacity = useTransform(progress, range, [.16, 1]);
+  return <motion.span style={{ opacity }}>{word} </motion.span>;
+}
+
+function Statement({ reducedMotion }: { reducedMotion: boolean }) {
+  const ref = useRef<HTMLElement>(null);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ['start .55', 'end 1.05'] });
+  const words = company.introduction.heading.split(' ');
+  return <section ref={ref} className="statement" id="introduction" data-shots="open open" data-tone="light" aria-labelledby="statement-title">
+    <div className="statement-copy">
+      <h2 id="statement-title" aria-label={company.introduction.heading}><span aria-hidden="true">
+        {reducedMotion ? company.introduction.heading : words.map((word, i) => <Word key={i} word={word} progress={scrollYProgress} range={[i / words.length * .75, (i + 2) / words.length * .75]} />)}
+      </span></h2>
+      <p>{company.introduction.text}</p>
+    </div>
+  </section>;
+}
+
+function Expertise() {
+  return <section id="expertise" data-tone="dark" aria-label="Our expertise">
+    {services.map(service => <article key={service.id} id={service.id} className="chapter" data-shots={service.shots} data-side={service.side} aria-labelledby={`${service.id}-title`}>
+      <div className="chapter-stage"><div className="chapter-copy">
+        <h2 id={`${service.id}-title`}>{unbroken(service.title)}</h2>
+        <p className="lead">{service.lead}</p>
+        <p>{service.description}</p>
+        <ul>{service.details.map(detail => <li key={detail}>{detail}</li>)}</ul>
+        <a className="text-link" href={mailto(`Discuss ${service.title.toLowerCase()} with Pravardha Advisors`)}>Discuss your requirements</a>
+      </div></div>
+    </article>)}
+  </section>;
+}
+
+function Outlook() {
+  return <section id="outlook" data-tone="dark" aria-labelledby="outlook-title">
+    <div className="outlook-intro" data-shots="chart"><div>
+      <h2 id="outlook-title">{outlook.heading}</h2>
+      <p className="lead">{outlook.text}</p>
+    </div></div>
+    {regions.map(region => <article key={region.id} id={region.id} className="region" data-shots={region.shot} aria-labelledby={`${region.id}-title`}><div>
+      <h3 id={`${region.id}-title`}>{region.name}</h3>
+      <p className="lead">{region.lead}</p>
+      <p>{region.text}</p>
+    </div></article>)}
+  </section>;
+}
+
+function People({ reducedMotion, onContact }: { reducedMotion: boolean; onContact: (trigger: HTMLElement) => void }) {
+  const ref = useRef<HTMLElement>(null);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'end start'] });
+  const y = useTransform(scrollYProgress, [0, 1], ['-5%', '5%']);
+  return <section ref={ref} className="people" id="about" data-cover data-tone="light" aria-labelledby="people-title">
+    <figure className="portrait">
+      <Guilloche width={640} height={760} band={26} />
+      <div className="portrait-photo"><motion.img style={reducedMotion ? undefined : { y, scale: 1.12 }} src="/images/md_parul.webp" alt="Parul Gupta, Managing Partner at Pravardha Advisors" width="800" height="800" loading="lazy" /></div>
+    </figure>
+    <div className="people-copy">
+      <h2 id="people-title">{company.partner.heading}</h2>
+      <p>{company.partner.text}</p>
+      <p>{company.partner.note}</p>
+      <div className="signature"><h3>{company.partner.name}</h3><p>{company.partner.title}</p></div>
+      <button type="button" className="button" aria-haspopup="dialog" aria-controls="contact-sheet" onClick={event => onContact(event.currentTarget)}>Speak with Parul</button>
+    </div>
+  </section>;
+}
+
+function Contact() {
+  return <section className="contact" id="contact" data-shots="arrival" data-tone="light" aria-labelledby="contact-title"><div>
+    <h2 id="contact-title">{company.contact.heading}</h2>
+    <p className="lead">{company.contact.description}</p>
+    <p>{company.contact.invitation}</p>
+    <a className="button" href={mailto('An introduction to Pravardha Advisors')}>Email Parul</a>
+    <p className="contact-email">{company.email}</p>
+  </div></section>;
+}
+
+function Footer() {
+  return <footer className="footer" data-tone="dark">
+    <div className="footer-grid">
+      <Brand />
+      <div><h2>Our office</h2><address>{company.address}</address></div>
+      <div><h2>Direct contact</h2><p>{company.partner.name}, {company.partner.title}</p><a href={`mailto:${company.email}`}>{company.email}</a></div>
+      <nav aria-label="Footer navigation">{navigation.map(item => <a key={item.id} href={`#${item.id}`}>{item.label}</a>)}<a href="#home">Back to top</a></nav>
+    </div>
+    <div className="footer-base"><span>© {new Date().getFullYear()} {company.name}</span><span>Relief drawn from Mapzen terrain tiles: SRTM, GMTED2010 and ETOPO1. The ship is an illustration.</span></div>
+  </footer>;
+}
+
 export default function App() {
   const [contactOpen, setContactOpen] = useState(false);
-  const contactTrigger = useRef<HTMLElement | null>(null);
+  const contactTrigger = useRef<HTMLElement | null>(null), lenis = useRef<Lenis | null>(null);
   const openContact = (trigger: HTMLElement) => { contactTrigger.current = trigger; setContactOpen(true); };
-  const [systemReduced, setSystemReduced] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const [reducedMotion, setReducedMotion] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   useEffect(() => {
     const media = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const update = () => setSystemReduced(media.matches);
+    const update = () => setReducedMotion(media.matches);
     media.addEventListener('change', update);
     return () => media.removeEventListener('change', update);
   }, []);
-  const reducedMotion = systemReduced;
-  return <MotionConfig reducedMotion={reducedMotion ? 'always' : 'never'} transition={{ ease, duration: .7 }}><div className="site" data-motion={reducedMotion ? 'reduced' : 'full'}>
-    <a className="skip-link" href="#main">Skip to content</a>
-    <Header reducedMotion={reducedMotion} contactOpen={contactOpen} onContact={openContact} />
-    <main id="main"><Hero reducedMotion={reducedMotion} /><Perspective reducedMotion={reducedMotion} /><Services reducedMotion={reducedMotion} /><Corridors reducedMotion={reducedMotion} /><People reducedMotion={reducedMotion} /><Contact reducedMotion={reducedMotion} /></main>
-    <footer className="footer">
-      <div className="footer-heading">
-        <Brand />
-        <a href="#home" className="footer-return glass" aria-label="Return to top" title="Return to top">
-          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 19V5M6 11L12 5L18 11" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
-        </a>
-      </div>
-      <div className="footer-details">
-        <p className="footer-practice">Corporate structuring.<br />Trade finance.<br />Cross-border advisory.</p>
-        <div className="footer-office"><h2>OUR OFFICE</h2><address>{company.address}</address></div>
-        <div className="footer-contact"><h2>DIRECT CONTACT</h2><p className="footer-partner">{company.partner.name}</p><p className="footer-role">{company.partner.title}</p><a href={`mailto:${company.email}`}>{company.email}</a></div>
-      </div>
-      <div className="footer-bottom">
-        <span>© {new Date().getFullYear()} {company.name}</span>
-        <nav aria-label="Footer navigation">{navigation.map(item => <a key={item.id} href={`#${item.id}`}>{item.label}</a>)}</nav>
-      </div>
-    </footer>
-    <ContactSheet open={contactOpen} reducedMotion={reducedMotion} onDismiss={() => setContactOpen(false)} onClosed={() => contactTrigger.current?.focus({ preventScroll: true })} />
+  useEffect(() => {
+    if (reducedMotion) return;
+    const instance = lenis.current = new Lenis({ autoRaf: true, anchors: true, lerp: .11 });
+    return () => { instance.destroy(); lenis.current = null; };
+  }, [reducedMotion]);
+  useEffect(() => { if (contactOpen) lenis.current?.stop(); else lenis.current?.start(); }, [contactOpen]);
 
+  return <MotionConfig reducedMotion={reducedMotion ? 'always' : 'never'}><div className="site" data-motion={reducedMotion ? 'reduced' : 'full'}>
+    <a className="skip-link" href="#main">Skip to content</a>
+    <Voyage reducedMotion={reducedMotion} />
+    <Header reducedMotion={reducedMotion} contactOpen={contactOpen} onContact={openContact} />
+    <main id="main">
+      <Hero reducedMotion={reducedMotion} />
+      <Statement reducedMotion={reducedMotion} />
+      <Expertise />
+      <Outlook />
+      <People reducedMotion={reducedMotion} onContact={openContact} />
+      <Contact />
+    </main>
+    <Footer />
+    <ContactSheet open={contactOpen} reducedMotion={reducedMotion} onDismiss={() => setContactOpen(false)} onClosed={() => contactTrigger.current?.focus({ preventScroll: true })} />
   </div></MotionConfig>;
 }

@@ -1,6 +1,6 @@
 # Pravardha Advisors
 
-An advisory website built with React, TypeScript, Vite, Motion and Three.js. Local artwork and fonts; no backend or environment variables.
+An advisory website built with React, TypeScript, Vite, Motion, Lenis and Three.js. Local artwork and fonts; no backend or environment variables.
 
 Live website: [sf-pravardha.vercel.app](https://sf-pravardha.vercel.app).
 
@@ -30,31 +30,34 @@ npm run test:e2e
 
 Browser tests start their own production preview. Google Chrome must be installed. For bundled Chromium, run `npx playwright install chromium`, then `CHROME_CHANNEL=chromium npm run test:e2e`.
 
-The tests cover visible 3D rotation and stable framing, headline spacing, scroll-driven service chapters, moving map routes, clean arrow-free controls, keyboard navigation, live OS motion preferences, native mobile service reading, compact menu touch targets and the supplied portrait. Screenshots go into the ignored `test-results/` folder.
+The tests run five journeys side by side against the built site: the full desktop story shot by shot, layout from 1920px down to 320px, the phone header and menu, reduced motion, and a browser without WebGL. They also check the contact sheet, links and touch targets. Screenshots go into the ignored `test-results/` folder.
 
 ## Edit content
 
-- `src/content.ts`: main service descriptions, company information, leadership and contact copy.
-- `src/App.tsx`: page composition, navigation, hero and introduction.
-- `src/components/People.tsx` and `Contact.tsx`: portrait, leadership presentation and conversation invitation.
-- `src/components/Services.tsx`: scroll-driven service presentation.
-- `src/components/ServiceSculpture.tsx`: live 3D glass and brass architectural sculpture.
-- `src/components/Corridors.tsx`: regional descriptions and route map.
-- `src/styles.css` and component CSS files: appearance and responsive layout.
-
-The people section uses the supplied `public/images/md_parul.png` portrait. The mobile menu keeps its label and icon together in one touch target. The header slides away after downward scrolling and returns on upward scrolling; it stays visible for an open menu, keyboard navigation or reduced motion. “Let’s talk” opens a native contact dialog with email and clipboard actions, focus restoration and a manual-copy fallback if clipboard access is denied.
-
-The map camera, region title, description and route emphasis share a 450ms transition.
+- `src/content.ts`: every word on the page, including services, regions, leadership and contact copy.
+- `src/App.tsx`: the page itself, section by section, and the header.
+- `src/voyage/shots.ts`: the storyboard. Each named shot sets the camera, light, sun position and where the subject sits on wide and upright screens.
+- `src/styles.css`: the only stylesheet.
+- `src/components/ContactSheet.tsx`: the “Let’s talk” dialog.
 
 Enquiry links open the visitor's email application addressed to `Pravardha.Advisors@gmail.com`. The site does not send or store enquiries itself.
 
-## Motion
+## How the picture works
 
-Motion runs by default and follows the visitor's operating-system reduced-motion preference, including changes during a visit. There is no separate motion toggle. Desktop services advance with scrolling and can also be selected directly. On phones and tablets under 960px, all three services appear in ordinary page flow, with one sticky 3D sculpture behind the text; scrolling reveals each service and turns the sculpture without taps. Short desktop screens and an initially reduced-motion desktop preference keep direct service selection without a long pinned section. Enabling reduced motion after a scroll scene has started preserves the track to prevent a page jump.
+One full-screen canvas sits behind the page. Each section names its shots in `data-shots`, and scrolling plays between them. To change what a section shows, edit the shot; to reorder the story, change the attribute.
 
-[Design references](DESIGN.md) document the visual direction. The original hero artwork has a gentle continuous camera drift. The expertise sculpture is live Three.js geometry, loaded as its section approaches; scrolling rotates the object around its vertical axis while its center stays anchored. A field of fine jade-to-gold contours accompanies the introduction. Its curves flow continuously while visible, with scrolling adding another change in shape. Both ambient animations pause offscreen and in hidden tabs, and respect reduced motion. This gives the introduction a distinct visual identity from the architectural expertise sculpture. On phones, the animated contours sit behind the heading with a directional fade, keeping the text and artwork in one compact composition. “Beyond borders” remains clearly readable. Service counters use aligned sans-serif numerals, and the map has a dedicated gutter beside its text card. The mobile footer condenses to the brand, email, full address and copyright. Navigation and controls use CSS glass materials with layered highlights and press feedback, plus a solid fallback for browsers without backdrop blur.
+- `src/voyage/voyage.ts`: renderer, cameras and the frame loop.
+- `src/voyage/ship.ts`: the container ship, built in code.
+- `src/voyage/shaders.ts`: sky, sea, chart and the engraving effect.
+- `src/components/Voyage.tsx`: turns scroll position into a place in the storyboard.
 
-The 3D module adds approximately 144 kB compressed, deferred until expertise approaches the viewport. It renders only while its angle is changing, stops offscreen, and caps pixel density. Mobile scrolling turns the sculpture continuously behind the three service articles. Reduced motion keeps the sculpture still while every article remains available. Browsers without WebGL show a simple portal outline.
+Sections marked `data-cover` are opaque, so drawing stops behind them. It also stops in hidden tabs, and resolution drops on hardware that cannot keep up.
+
+The operating system's reduced-motion setting is followed, including changes during a visit: smooth scrolling, the loupe and the sea all stop, and each section shows a still picture. If WebGL is missing or the browser reclaims it, `public/images/voyage-still.jpg` takes over and the dark sections use a plain dark ground.
+
+The 3D code is about 150 kB compressed and loads after the page text.
+
+[Design direction](DESIGN.md) records the concept, colours, type and asset sources.
 
 ## Vercel
 

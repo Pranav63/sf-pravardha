@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { company } from '../content';
-import './ContactSheet.css';
 
 type Props = { open: boolean; reducedMotion: boolean; onDismiss: () => void; onClosed: () => void };
 
@@ -47,13 +46,13 @@ export default function ContactSheet({ open, reducedMotion, onDismiss, onClosed 
       if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) onDismiss();
     }}
   >
-    <div className="sheet-top"><p className="eyebrow">LET’S TALK</p><button type="button" className="sheet-close" aria-label="Close contact sheet" onClick={onDismiss} autoFocus><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5 5L15 15M5 15L15 5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" /></svg></button></div>
-    <h2 id="sheet-title">Your next move.<br /><em>Let’s talk it through.</em></h2>
+    <button type="button" className="sheet-close" aria-label="Close contact sheet" onClick={onDismiss} autoFocus><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5 5L15 15M5 15L15 5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" /></svg></button>
+    <h2 id="sheet-title">Your next move. Let’s talk it through.</h2>
     <p id="sheet-description">Share what you have in mind with Parul.</p>
-    <div className="sheet-person"><img src="/images/md_parul.png" width="64" height="64" alt="" /><div><p>{company.partner.name}</p><span>{company.partner.title}</span></div></div>
+    <div className="sheet-person"><img src="/images/md_parul.webp" width="64" height="64" alt="" /><div><p>{company.partner.name}</p><span>{company.partner.title}</span></div></div>
     <p className="sheet-email">{company.email}</p>
     <div className="sheet-actions">
-      <a className="button button-dark" href={`mailto:${company.email}?subject=${encodeURIComponent('An introduction — Pravardha Advisors')}`}>Email Parul</a>
+      <a className="button" href={`mailto:${company.email}?subject=${encodeURIComponent('An introduction to Pravardha Advisors')}`}>Email Parul</a>
       <button type="button" className="sheet-copy" disabled={copy === 'copying'} onClick={copyEmail} data-copied={copy === 'copied'}>{copy === 'copied' && <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 10L8 14L16 6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>}{copy === 'copied' ? 'Copied' : 'Copy email'}</button>
     </div>
     <p className="sheet-status" role="status">{copy === 'copied' ? 'Email address copied.' : copy === 'failed' ? 'Copy is unavailable. Select the email address above to copy it.' : ''}</p>
