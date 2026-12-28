@@ -17,7 +17,7 @@ const lanes: Array<Array<[number, number]>> = [
   [...gulfOut, [61.5, 22.2], [67, 15], [74, 8.2], [80, 5.3], [87, 5.6], [94.6, 6.2], [97.8, 5.7], [100.4, 3.2], [102.6, 1.7], [103.8, 1.15]],
 ];
 
-export type Label = { element: HTMLElement; longitude: number; latitude: number };
+export type Label = { element: HTMLElement; longitude: number; latitude: number; shot: ShotName };
 type Options = { canvas: HTMLCanvasElement; labels: Label[]; read: () => { names: ShotName[]; position: number; visible: boolean }; reduced: () => boolean; onReady: () => void };
 
 export function createVoyage({ canvas, labels, read, reduced, onReady }: Options) {
@@ -81,7 +81,7 @@ export function createVoyage({ canvas, labels, read, reduced, onReady }: Options
   // Chart scene.
   const chartScene = new THREE.Scene(), chartCamera = new THREE.PerspectiveCamera(32, 1, .5, 600);
   const land = keep(new THREE.PlaneGeometry(WIDTH, HEIGHT, coarse ? 256 : 448, coarse ? 192 : 336)).rotateX(-Math.PI / 2);
-  const chart = { tRelief: { value: null as THREE.Texture | null }, uTexel: { value: new THREE.Vector2(1 / 1536, 1 / 1152) }, uFocus: { value: new THREE.Vector3() }, uEye: { value: new THREE.Vector3() }, uTime: air.uTime };
+  const chart = { tRelief: { value: null as THREE.Texture | null }, uTexel: { value: new THREE.Vector2(1 / 1536, 1 / 1152) }, uFocus: { value: new THREE.Vector3() }, uEye: { value: new THREE.Vector3() }, uTime: air.uTime, uPlaces: { value: labels.map(({ longitude, latitude }) => project(longitude, latitude)) } };
   const relief = new THREE.Mesh(land, keep(new THREE.ShaderMaterial({ vertexShader: chartVertex, fragmentShader: chartFragment, uniforms: chart })));
   relief.frustumCulled = false;
   chartScene.add(relief);
@@ -199,16 +199,19 @@ export function createVoyage({ canvas, labels, read, reduced, onReady }: Options
       drawn.value = still ? 1 : THREE.MathUtils.clamp((map - .55) / .45, 0, 1);
       renderer.setRenderTarget(chartTarget); renderer.setClearColor(open, .25); renderer.clear(); renderer.render(chartScene, chartCamera);
     }
-    for (const { element, longitude, latitude } of labels) {
-      let on = map > .96;
+    const shot = names[Math.round(playhead)];
+    for (const { element, longitude, latitude, shot: name } of labels) {
+      let on = map > .75;
       if (on) {
         scratch.copy(project(longitude, latitude, .4)).project(chartCamera);
         const lx = (scratch.x * .5 + .5) * width, ly = (.5 - scratch.y * .5) * height;
         element.style.transform = `translate3d(${lx.toFixed(1)}px, ${ly.toFixed(1)}px, 0)`;
-        on = lx > 24 && lx < width - 90 && ly > 60 && ly < height - 40;
+        on = lx > 16 && lx < width - 16 && ly > 60 && ly < height - 40;
+        element.dataset.flip = String(lx > width - 170);
       }
       // Hidden, not only transparent, so a label off the chart cannot take keyboard focus.
       element.style.visibility = on ? 'visible' : 'hidden'; element.style.opacity = on ? '1' : '0';
+      element.dataset.on = String(on); element.dataset.active = String(on && shot === name);
     }
 
     // Before anyone moves, the loupe makes its own slow pass over the ship.
@@ -226,7 +229,7 @@ export function createVoyage({ canvas, labels, read, reduced, onReady }: Options
     quad.material = composite;
     renderer.setRenderTarget(null); renderer.render(stage, flat);
     if (!canvas.dataset.ready) { canvas.dataset.ready = 'true'; onReady(); }
-    canvas.dataset.shot = names[Math.round(playhead)];
+    canvas.dataset.shot = shot;
   }
 
   const move = (event: PointerEvent) => {

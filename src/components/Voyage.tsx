@@ -46,7 +46,7 @@ export default function Voyage({ reducedMotion }: { reducedMotion: boolean }) {
       if (cancelled) return;
       dispose = createVoyage({
         canvas: canvas.current!, read, reduced: () => reduced.current, onReady: () => setStatus('ready'),
-        labels: regions.map((region, i) => ({ element: labels.current[i]!, longitude: region.point[0], latitude: region.point[1] })),
+        labels: regions.map((region, i) => ({ element: labels.current[i]!, longitude: region.point[0], latitude: region.point[1], shot: region.shot })),
       });
     }).catch(() => { if (!cancelled) setStatus('unavailable'); });
     return () => { cancelled = true; observer.disconnect(); dispose(); };

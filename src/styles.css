@@ -30,14 +30,27 @@ address { font-style: normal; }
 .voyage canvas { width: 100%; height: 100%; opacity: 0; transition: opacity .5s; }
 .voyage[data-status='ready'] canvas { opacity: 1; }
 .voyage[data-status='unavailable'] { background: var(--paper) url('/images/voyage-still.jpg') center / cover; }
-.chart-label { position: absolute; top: 0; left: 0; visibility: hidden; color: var(--mist); font-size: .9375rem; font-weight: 600; text-decoration: none; white-space: nowrap; transition: opacity .35s, visibility .35s; pointer-events: auto; }
-.chart-label::before { content: ''; position: absolute; left: -7px; top: -7px; width: 14px; height: 14px; border-radius: 50%; background: var(--brass); border: 3px solid var(--deep); outline: 1.5px solid var(--brass); }
-.chart-label span { position: absolute; left: 0; top: -12px; padding: 0 12px 0 16px; line-height: 24px; text-shadow: 0 1px 5px #021710, 0 0 16px #021710; }
-.chart-label[data-above='true'] span { top: -38px; padding: 0; transform: translateX(-50%); }
+.chart-label { position: absolute; top: 0; left: 0; visibility: hidden; opacity: 0; color: var(--mist); font-size: 1.0625rem; font-weight: 600; text-decoration: none; white-space: nowrap; transition: opacity .35s, visibility .35s; pointer-events: auto; }
+.chart-label::before, .chart-label::after { content: ''; position: absolute; left: -10px; top: -10px; width: 20px; height: 20px; border-radius: 50%; }
+.chart-label::before { background: var(--brass); border: 4px solid var(--deep); outline: 2px solid var(--brass); }
+.chart-label::after { border: 2px solid var(--brass); opacity: 0; }
+.chart-label[data-on='true']::after { animation: beacon 2.6s var(--ease) infinite; }
+.chart-label span { position: absolute; left: 22px; top: -18px; padding: 0 13px; line-height: 34px; border: 1.5px solid var(--brass); border-radius: 3px; background: var(--deep); transform: scale(.7); transform-origin: left center; transition: transform .6s var(--ease), background-color .3s, color .3s; }
+.chart-label[data-on='true'] span { transform: none; }
+.chart-label[data-flip='true'] span { left: auto; right: 22px; transform-origin: right center; }
+.chart-label[data-above='true'] span { left: -12px; top: -56px; transform-origin: 12px 100%; }
+.chart-label[data-above='true'][data-flip='true'] span { left: auto; right: -12px; transform-origin: calc(100% - 12px) 100%; }
+.chart-label[data-active='true'] span { background: var(--brass); color: var(--deep); }
+@keyframes beacon { from { transform: scale(1); opacity: .95; } to { transform: scale(3.4); opacity: 0; } }
 /* Until the picture is up, or if it never comes, dark scenes keep a dark ground of their own. */
 .site:has(.voyage:not([data-status='ready'])) :is(.chapter, #outlook) { background: var(--deep); }
 main { position: relative; z-index: 1; pointer-events: none; }
 main :is(a, button, h1, h2, h3, p, li, img) { pointer-events: auto; }
+
+/* Key phrases: a brass wash sweeps through each one as it is reached. */
+strong.key { font-weight: 600; padding: .06em .16em; margin: 0 -.16em; border-radius: 2px; background: linear-gradient(color-mix(in srgb, var(--brass) 46%, transparent) 0 0) no-repeat 0 0 / 0% 100%; -webkit-box-decoration-break: clone; box-decoration-break: clone; transition: background-size .8s var(--ease); }
+strong.key[data-lit] { background-size: 100% 100%; }
+.hero strong.key:nth-of-type(1) { transition-delay: 1.5s; } .hero strong.key:nth-of-type(2) { transition-delay: 1.9s; } .hero strong.key:nth-of-type(3) { transition-delay: 2.3s; }
 
 /* Header */
 .site-header { position: fixed; z-index: 20; inset: 0 0 auto; display: flex; align-items: center; gap: 8px; padding: 16px var(--gutter); color: var(--ink); transition: transform .5s var(--ease), padding .5s var(--ease), color .35s, background-color .35s; }
@@ -86,7 +99,10 @@ main :is(a, button, h1, h2, h3, p, li, img) { pointer-events: auto; }
 .chapter-copy .lead { margin-top: 20px; color: #f3d899; }
 .chapter-copy .lead + p { margin-top: 16px; }
 .chapter-copy ul { margin: 24px 0 16px; border-top: 1px solid var(--rule); }
-.chapter-copy li { padding: 11px 0; border-bottom: 1px solid var(--rule); font-size: 1rem; line-height: 1.5; }
+.chapter-copy li { position: relative; padding: 11px 0; border-bottom: 1px solid var(--rule); font-size: 1rem; line-height: 1.5; transition: color .4s; }
+.chapter-copy li::after { content: ''; position: absolute; inset: auto 0 -1.5px; height: 2px; background: var(--brass); transform: scaleX(0); transform-origin: left; transition: transform .8s var(--ease); }
+.chapter-copy li[data-lit] { color: #ffe3a3; }
+.chapter-copy li[data-lit]::after { transform: none; }
 
 #outlook { color: var(--mist); }
 .outlook-intro { height: 160svh; padding: 0 var(--gutter); }
@@ -183,6 +199,11 @@ main :is(a, button, h1, h2, h3, p, li, img) { pointer-events: auto; }
   .footer-grid { grid-template-columns: 1fr; gap: 28px; }
   .contact-sheet { margin: auto auto max(12px, env(safe-area-inset-bottom)); padding: 30px 26px 22px; }
 }
+@media (max-height: 720px) {
+  .chapter-stage { padding-top: 64px; padding-bottom: 24px; }
+  .chapter-copy ul { margin: 14px 0 8px; }
+  .chapter-copy li { padding: 7px 0; }
+}
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { transition: none !important; }
+  *, *::before, *::after { transition: none !important; animation: none !important; }
 }

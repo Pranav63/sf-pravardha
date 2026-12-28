@@ -27,20 +27,20 @@ type Shot = {
 const base: Shot = {
   sea: { target: [0, 9, 0], radius: 140, azimuth: 39, elevation: 3 },
   chart: { target: [-2, 0, 2], radius: 58, azimuth: 90, elevation: 62 },
-  light: dawn, plate: certificate, shift: [.22, -.4], shiftTall: [.02, -.34], tall: 1.6, shade: [0, 0, 0, 0],
+  light: dawn, plate: certificate, shift: [.22, -.4], shiftTall: [.02, -.5], tall: 1.75, shade: [0, 0, 0, 0],
   real: 0, map: 0, explode: 0, flow: 0, frame: 1, rose: 1, tone: 'light',
 };
 const at = (from: Shot, change: Partial<Shot>): Shot => ({ ...from, ...change });
 
 const hero = base;
-const open = at(hero, { light: { ...dawn, sun: [212, 7] }, sea: { target: [26, 8, 0], radius: 96, azimuth: 27, elevation: 2.2 }, real: 1, frame: 0, rose: 0, shift: [.44, -.6], shade: [0, 0, 0, 0], tall: 1.75, shiftTall: [.02, -.72] });
-const lifted = at(open, { plate: night, sea: { target: [0, 13, 0], radius: 138, azimuth: 56, elevation: 15 }, light: morning, explode: 1, tone: 'dark', shift: [.42, -.02], shade: [.86, 0, .2, 0], tall: 1.6, shiftTall: [0, .36] });
-const stowed = at(lifted, { sea: { target: [8, 8, 0], radius: 118, azimuth: 58, elevation: 9 }, explode: 0, shift: [.56, -.04], shiftTall: [.16, .36], tall: 1.95 });
-const lamps = at(stowed, { sea: { target: [-4, 8, 0], radius: 98, azimuth: 24, elevation: 5 }, light: dusk, flow: 1, tall: 1.6, shiftTall: [0, .36], shift: [-.5, -.08], shade: [0, .9, .25, 0] });
-const lampsNear = at(lamps, { sea: { target: [12, 10, 0], radius: 58, azimuth: 27, elevation: 12 }, shift: [-.76, -.1] });
-const wake = at(lamps, { sea: { target: [-14, 0, 0], radius: 185, azimuth: 146, elevation: 40 }, light: deepSea, flow: .35, shift: [.36, .02], shade: [.75, 0, .1, 0] });
+const open = at(hero, { light: { ...dawn, sun: [212, 7] }, sea: { target: [26, 8, 0], radius: 96, azimuth: 27, elevation: 2.2 }, real: 1, frame: 0, rose: 0, shift: [.44, -.6], shade: [0, 0, 0, 0], tall: 1.75, shiftTall: [.02, -.78] });
+const lifted = at(open, { plate: night, sea: { target: [0, 13, 0], radius: 138, azimuth: 56, elevation: 15 }, light: morning, explode: 1, tone: 'dark', shift: [.42, -.02], shade: [.86, 0, .2, 0], tall: 1.75, shiftTall: [0, .54] });
+const stowed = at(lifted, { sea: { target: [8, 8, 0], radius: 118, azimuth: 58, elevation: 9 }, explode: 0, shift: [.56, -.04], shiftTall: [.16, .54], tall: 1.95 });
+const lamps = at(stowed, { sea: { target: [-4, 8, 0], radius: 98, azimuth: 24, elevation: 5 }, light: dusk, flow: 1, tall: 1.75, shiftTall: [0, .54], shift: [-.5, -.08], shade: [0, .9, .25, 0] });
+const lampsNear = at(lamps, { sea: { target: [12, 10, 0], radius: 58, azimuth: 27, elevation: 12 }, shift: [-.76, -.1], shiftTall: [.1, .6], tall: 2 });
+const wake = at(lamps, { sea: { target: [-14, 0, 0], radius: 185, azimuth: 146, elevation: 40 }, light: deepSea, flow: .35, shift: [.36, .02], shiftTall: [0, .4], tall: 1.75, shade: [.75, 0, .1, 0] });
 const above = at(wake, { sea: { target: [-24, 0, 0], radius: 300, azimuth: 176, elevation: 83 }, chart: { target: [-14, 0, 6], radius: 26, azimuth: 90, elevation: 74 }, shift: [.4, 0] });
-const chart = at(above, { sea: { target: [-24, 0, 0], radius: 820, azimuth: 180, elevation: 87 }, chart: { target: [4, 0, 6], radius: 82, azimuth: 90, elevation: 58 }, map: 1, shade: [.3, 0, .55, 0], shift: [.07, .1], shiftTall: [.64, .34], tall: 1.9 });
+const chart = at(above, { sea: { target: [-24, 0, 0], radius: 820, azimuth: 180, elevation: 87 }, chart: { target: [4, 0, 6], radius: 82, azimuth: 90, elevation: 58 }, map: 1, shade: [.3, 0, .55, 0], shift: [.07, .1], shiftTall: [.02, .3], tall: 2.75 });
 const gulf = at(chart, { chart: { target: [-28.6, 0, -9], radius: 32, azimuth: 97, elevation: 44 }, shift: [.36, 0], shiftTall: [0, .3], shade: [.92, 0, .1, 0], tall: 1.25 });
 const india = at(gulf, { chart: { target: [-4.5, 0, -1], radius: 38, azimuth: 92, elevation: 46 }, shift: [.46, 0] });
 const southeast = at(gulf, { chart: { target: [29, 0, 13], radius: 42, azimuth: 82, elevation: 48 }, shift: [.38, .2] });

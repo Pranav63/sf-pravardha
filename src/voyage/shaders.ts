@@ -144,7 +144,7 @@ void main() {
   vP = p; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.);
 }`;
 export const chartFragment = /* glsl */ `
-uniform sampler2D tRelief; uniform vec2 uTexel; uniform vec3 uFocus, uEye; uniform float uTime; varying vec2 vUv; varying vec3 vP;
+uniform sampler2D tRelief; uniform vec2 uTexel; uniform vec3 uFocus, uEye, uPlaces[3]; uniform float uTime; varying vec2 vUv; varying vec3 vP;
 float cut(float x, float w) { float a = fwidth(x); float t = abs(fract(x) - .5) * 2.; return mix(smoothstep(w + a * 1.6, w - a * 1.6, t), w, smoothstep(.35, .8, a)); }
 float height(vec2 o) { return texture2D(tRelief, vUv + o * uTexel).r; }
 void main() {
@@ -164,6 +164,8 @@ void main() {
   vec3 c = mix(cSea, cLand, land);
   c += vec3(1., .66, .24) * exp(-sea * sea / .7) * .5;
   float d = length((vP.xz - uFocus.xz) * vec2(.8, 1.));
+  // Each place the firm works in is lit from the map itself.
+  for (int i = 0; i < 3; i++) { float r = length(vP.xz - uPlaces[i].xz); c += vec3(1., .6, .2) * exp(-r * r / 26.) * .3; }
   vec2 rim = min(vUv, 1. - vUv);
   c = mix(c, vec3(.0015, .016, .0125), max(smoothstep(24., 62., d), smoothstep(.09, 0., min(rim.x, rim.y))));
   gl_FragColor = vec4(c, .25);

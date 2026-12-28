@@ -39,6 +39,8 @@ Marcellus for display, drawn from Roman inscriptions, which suits certificates a
 - No labels above headings, section numbers, glass panels, card grids or arrows on buttons.
 - On wide screens the subject sits beside the words. On upright screens it sits above them.
 - Copy must stay readable over every frame. Move the subject first; darken behind the text second.
+- Key phrases get a brass wash as the reader reaches them, one to three per paragraph. More than that and nothing stands out.
+- Ras Al Khaimah, India and Singapore are always named together on the chart; the one being read about turns solid brass.
 - The portrait is shown as supplied, without effects.
 - Motion follows the visitor: scrolling moves the story, the pointer moves the loupe. The only movement of its own is the sea, the lights and the loupe before anyone touches it.
 

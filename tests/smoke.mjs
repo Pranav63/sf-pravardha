@@ -34,6 +34,21 @@ const within = (page, selector, progress) => page.locator(selector).evaluate((se
   window.scrollTo({ top: box.top + scrollY + (box.height - innerHeight) * value, behavior: 'instant' });
 }, progress);
 
+/** All three places must be named on the chart, inside the screen and clear of each other. */
+async function checkPlaces(page) {
+  await expect(page.locator('.chart-label[data-on="true"]')).toHaveCount(3);
+  await page.waitForTimeout(900);
+  const tags = await page.locator('.chart-label').evaluateAll((labels) => labels.flatMap((label) => {
+    const dot = label.getBoundingClientRect(), tag = label.firstElementChild.getBoundingClientRect(), place = label.textContent;
+    return [{ place, l: tag.left, r: tag.right, t: tag.top, b: tag.bottom }, { place, l: dot.left - 12, r: dot.left + 12, t: dot.top - 12, b: dot.top + 12 }];
+  }));
+  const width = page.viewportSize().width;
+  for (const a of tags) {
+    assert.ok(a.l >= 0 && a.r <= width, `${a.place} leaves the screen at ${width}px.`);
+    for (const b of tags) assert.ok(a.place === b.place || a.r < b.l || b.r < a.l || a.b < b.t || b.b < a.t, `${a.place} covers ${b.place} at ${width}px.`);
+  }
+}
+
 async function checkContactSheet(page, openSheet, trigger) {
   const position = await page.evaluate(() => scrollY);
   await openSheet();
@@ -94,10 +109,16 @@ const journeys = {
       await expect(canvas(page), `${selector} at ${progress}`).toHaveAttribute('data-shot', shot);
       if (shot === 'lampsNear') await page.screenshot({ path: 'test-results/desktop-finance.png' });
       if (shot === 'chart') {
-        await expect(page.locator('.chart-label span').first()).toBeVisible();
+        await checkPlaces(page);
         await page.screenshot({ path: 'test-results/desktop-outlook.png' });
       }
     }
+    // Key phrases light up one after another as a chapter is scrolled.
+    const lit = page.locator('#structure .key[data-lit]');
+    await within(page, '#structure', 0);
+    await expect(lit).toHaveCount(1);
+    await within(page, '#structure', 1);
+    await expect(lit).toHaveCount(await page.locator('#structure .key').count());
     for (const title of ['Corporate structuring', 'Trade finance advisory', 'Cross-border trade']) {
       const link = page.locator('.chapter', { hasText: title.replace('-', '\u2060-\u2060') }).getByRole('link', { name: 'Discuss your requirements' });
       const href = decodeURIComponent(await link.getAttribute('href'));
@@ -148,6 +169,9 @@ const journeys = {
     await navigation.getByRole('link', { name: 'Outlook' }).click();
     await expect(navigation).toHaveCount(0);
     await expect(canvas(page)).toHaveAttribute('data-shot', 'chart', { timeout: 10000 });
+    await within(page, '.outlook-intro', .5);
+    await checkPlaces(page);
+    await page.screenshot({ path: 'test-results/phone-outlook.png' });
   },
 
   async stillness() {

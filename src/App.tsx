@@ -15,7 +15,28 @@ const navigation = [
 const ease = [0.16, 1, 0.3, 1] as const;
 // Word joiners keep “cross-border” on one line at display sizes.
 const unbroken = (text: string) => text.replace('-', '\u2060-\u2060');
+/** Turns *asterisks* in the copy into phrases that light up. */
+const rich = (text: string) => text.split('*').map((part, i) => i % 2 ? <strong className="key" key={i}>{unbroken(part)}</strong> : part);
 const mailto = (subject: string) => `mailto:${company.email}?subject=${encodeURIComponent(subject)}`;
+
+/** Lights key phrases in reading order: pinned sections by how far they are scrolled, the rest as they rise into view. */
+function useHighlights(reducedMotion: boolean) {
+  useEffect(() => {
+    const sections = [...document.querySelectorAll<HTMLElement>('.hero, .statement, .chapter, .region, .people, .contact')]
+      .map(section => ({ section, keys: [...section.querySelectorAll<HTMLElement>('.key')] }));
+    const light = () => sections.forEach(({ section, keys }) => {
+      const box = section.getBoundingClientRect(), pinned = section.matches('.chapter, .statement'), travelled = -box.top / (box.height - innerHeight);
+      keys.forEach((key, i) => {
+        const lit = reducedMotion || (pinned ? travelled >= (section.matches('.statement') ? .55 : 0) + i / keys.length * (section.matches('.statement') ? .3 : .8) : key.getBoundingClientRect().top < innerHeight * .94);
+        key.toggleAttribute('data-lit', lit);
+      });
+    });
+    const first = requestAnimationFrame(light);
+    window.addEventListener('scroll', light, { passive: true });
+    window.addEventListener('resize', light);
+    return () => { cancelAnimationFrame(first); window.removeEventListener('scroll', light); window.removeEventListener('resize', light); };
+  }, [reducedMotion]);
+}
 
 function Brand() {
   return <a className="brand" href="#home" aria-label="Pravardha Advisors home"><Mark /><span className="brand-name">Pravardha<small>Advisors</small></span></a>;
@@ -77,7 +98,7 @@ function Hero({ reducedMotion }: { reducedMotion: boolean }) {
     <div className="hero-copy">
       <h1 id="hero-title">{company.hero.title.map((line, index) => <span className="hero-line" key={line}><motion.span initial={reducedMotion ? false : { y: '105%' }} animate={{ y: 0 }} transition={{ duration: 1.3, delay: .25 + index * .12, ease }}>{line}{' '}</motion.span></span>)}</h1>
       <motion.div className="hero-lead" initial={reducedMotion ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 1.1, delay: .8 }}>
-        <p>{company.hero.description}</p>
+        <p>{rich(company.hero.description)}</p>
         <a className="button" href="#expertise">Discover our expertise</a>
       </motion.div>
     </div>
@@ -98,7 +119,7 @@ function Statement({ reducedMotion }: { reducedMotion: boolean }) {
       <h2 id="statement-title" aria-label={company.introduction.heading}><span aria-hidden="true">
         {reducedMotion ? company.introduction.heading : words.map((word, i) => <Word key={i} word={word} progress={scrollYProgress} range={[i / words.length * .75, (i + 2) / words.length * .75]} />)}
       </span></h2>
-      <p>{company.introduction.text}</p>
+      <p>{rich(company.introduction.text)}</p>
     </div>
   </section>;
 }
@@ -109,8 +130,8 @@ function Expertise() {
       <div className="chapter-stage"><div className="chapter-copy">
         <h2 id={`${service.id}-title`}>{unbroken(service.title)}</h2>
         <p className="lead">{service.lead}</p>
-        <p>{service.description}</p>
-        <ul>{service.details.map(detail => <li key={detail}>{detail}</li>)}</ul>
+        <p>{rich(service.description)}</p>
+        <ul>{service.details.map(detail => <li className="key" key={detail}>{detail}</li>)}</ul>
         <a className="text-link" href={mailto(`Discuss ${service.title.toLowerCase()} with Pravardha Advisors`)}>Discuss your requirements</a>
       </div></div>
     </article>)}
@@ -126,7 +147,7 @@ function Outlook() {
     {regions.map(region => <article key={region.id} id={region.id} className="region" data-shots={region.shot} aria-labelledby={`${region.id}-title`}><div>
       <h3 id={`${region.id}-title`}>{region.name}</h3>
       <p className="lead">{region.lead}</p>
-      <p>{region.text}</p>
+      <p>{rich(region.text)}</p>
     </div></article>)}
   </section>;
 }
@@ -142,8 +163,8 @@ function People({ reducedMotion, onContact }: { reducedMotion: boolean; onContac
     </figure>
     <div className="people-copy">
       <h2 id="people-title">{company.partner.heading}</h2>
-      <p>{company.partner.text}</p>
-      <p>{company.partner.note}</p>
+      <p>{rich(company.partner.text)}</p>
+      <p>{rich(company.partner.note)}</p>
       <div className="signature"><h3>{company.partner.name}</h3><p>{company.partner.title}</p></div>
       <button type="button" className="button" aria-haspopup="dialog" aria-controls="contact-sheet" onClick={event => onContact(event.currentTarget)}>Speak with Parul</button>
     </div>
@@ -154,7 +175,7 @@ function Contact() {
   return <section className="contact" id="contact" data-shots="arrival" data-tone="light" aria-labelledby="contact-title"><div>
     <h2 id="contact-title">{company.contact.heading}</h2>
     <p className="lead">{company.contact.description}</p>
-    <p>{company.contact.invitation}</p>
+    <p>{rich(company.contact.invitation)}</p>
     <a className="button" href={mailto('An introduction to Pravardha Advisors')}>Email Parul</a>
     <p className="contact-email">{company.email}</p>
   </div></section>;
@@ -188,6 +209,7 @@ export default function App() {
     const instance = lenis.current = new Lenis({ autoRaf: true, anchors: true, lerp: .11 });
     return () => { instance.destroy(); lenis.current = null; };
   }, [reducedMotion]);
+  useHighlights(reducedMotion);
   useEffect(() => { if (contactOpen) lenis.current?.stop(); else lenis.current?.start(); }, [contactOpen]);
 
   return <MotionConfig reducedMotion={reducedMotion ? 'always' : 'never'}><div className="site" data-motion={reducedMotion ? 'reduced' : 'full'}>

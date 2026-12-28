@@ -34,7 +34,7 @@ The tests run five journeys side by side against the built site: the full deskto
 
 ## Edit content
 
-- `src/content.ts`: every word on the page, including services, regions, leadership and contact copy.
+- `src/content.ts`: every word on the page, including services, regions, leadership and contact copy. Put a phrase between `*asterisks*` to have it light up as the visitor scrolls.
 - `src/App.tsx`: the page itself, section by section, and the header.
 - `src/voyage/shots.ts`: the storyboard. Each named shot sets the camera, light, sun position and where the subject sits on wide and upright screens.
 - `src/styles.css`: the only stylesheet.
